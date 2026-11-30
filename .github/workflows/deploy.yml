@@ -24,6 +24,8 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: "67fac5e3ee7dab1c5f14b8f5d87c7092"
       WORKER_NAME: "my-blog"
       DOMAIN: "blog.mozuiapp.com"
+      # Mirror hostnames published to the same Worker (comma-separated)
+      EXTRA_DOMAINS: "blog.mozui.cn"
       D1_DATABASE_ID: "a58cd601-61c5-4a2a-928f-a58c4824fb23"
       KV_NAMESPACE_ID: "d3fce3f4d4124a75b0842baf554c2f02"
       BUCKET_NAME: "blog"
