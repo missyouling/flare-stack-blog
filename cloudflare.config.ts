@@ -71,6 +71,9 @@ export default defineConfig((ctx) => {
         App: exports.worker({ cache: { enabled: true } }),
         RateLimiter: exports.durableObject({ storage: "sqlite" }),
         PostPublisher: exports.durableObject({ storage: "sqlite" }),
+        // Retire the legacy PasswordHasher DO namespace provisioned by an older
+        // release; the class no longer exists in this codebase (one-off tombstone).
+        PasswordHasher: exports.durableObject({ state: "deleted" }),
       },
     },
   };
