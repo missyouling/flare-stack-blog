@@ -17,6 +17,12 @@ const d1DatabaseId =
 const kvNamespaceId =
   env.KV_NAMESPACE_ID?.trim() || "00000000000000000000000000000000";
 const domain = env.DOMAIN?.trim();
+// Additional hostnames published to the same Worker, comma-separated in
+// EXTRA_DOMAINS. They are mirror domains; the canonical primary stays `DOMAIN`.
+const extraDomains = (env.EXTRA_DOMAINS?.trim() ?? "")
+  .split(",")
+  .map((d) => d.trim())
+  .filter(Boolean);
 const useRoutes = ["1", "true", "yes", "on"].includes(
   env.ROUTE?.trim().toLowerCase() ?? "",
 );
@@ -33,7 +39,7 @@ export default defineConfig((ctx) => {
       entrypoint,
       cache: { enabled: true },
       observability: { enabled: true },
-      ...(domain && !useRoutes ? { domains: [domain] } : {}),
+      ...(domain && !useRoutes ? { domains: [domain, ...extraDomains] } : {}),
       triggers: [
         triggers.scheduled({ schedule: "15 0 * * *" }),
         ...(domain && useRoutes
