@@ -66,6 +66,8 @@ export default defineConfig((ctx) => {
         KV: bindings.kv({ id: kvNamespaceId }),
         R2: bindings.r2({ name: bucketName }),
         QUEUE: bindings.queue({ name: queueName }),
+        // Mirror hostnames, comma-separated; exposed at runtime as trusted origins.
+        EXTRA_DOMAINS: bindings.text(env.EXTRA_DOMAINS ?? ""),
         // Resizes public images in the Worker; billed per unique transform.
         IMAGES: bindings.images(),
       },
