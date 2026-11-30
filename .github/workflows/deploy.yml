@@ -1,0 +1,67 @@
+name: deploy to cloudflare workers
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "**.md"
+      - ".agent/**"
+      - ".vscode/**"
+      - ".gitignore"
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    env:
+      # CF account + Worker resource identifiers (non-secret)
+      CLOUDFLARE_ACCOUNT_ID: "67fac5e3ee7dab1c5f14b8f5d87c7092"
+      WORKER_NAME: "my-blog"
+      DOMAIN: "blog.mozui.cn"
+      D1_DATABASE_ID: "a58cd601-61c5-4a2a-928f-a58c4824fb23"
+      KV_NAMESPACE_ID: "d3fce3f4d4124a75b0842baf554c2f02"
+      BUCKET_NAME: "blog"
+      QUEUE_NAME: "blog-queue"
+      # Cross-major upgrade acknowledgement (current target major = 3)
+      UPGRADE_ACK: "3"
+      # Deploy credentials: store as repository secret CLOUDFLARE_API_TOKEN
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      # Optional frontend build vars (repository variables, may be empty)
+      VITE_UMAMI_WEBSITE_ID: ${{ vars.VITE_UMAMI_WEBSITE_ID }}
+      VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Cache dependencies
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('**/bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      - name: Install dependencies
+        run: bun ci
+
+      - name: Build
+        run: bun run build
+
+      - name: Deploy
+        run: bun run deploy
