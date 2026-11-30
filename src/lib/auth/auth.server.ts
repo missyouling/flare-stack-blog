@@ -71,8 +71,19 @@ export function getAuth({ db, env }: { db: DB; env: Env }) {
   } = serverEnv(env);
   const config = createAuthConfig();
 
+  // Mirror hostnames from EXTRA_DOMAINS (comma-separated) are added as trusted
+  // origins so flows started from a mirror don't fail callbackURL/origin checks.
+  // The canonical baseURL remains BETTER_AUTH_URL (the primary domain).
+  const extraOrigins = (
+    (env as Record<string, string | undefined>).EXTRA_DOMAINS ?? ""
+  )
+    .split(",")
+    .map((d) => `https://${d.trim()}`)
+    .filter(Boolean);
+
   return betterAuth({
     ...config,
+    trustedOrigins: extraOrigins,
     socialProviders: {
       github: {
         clientId: GITHUB_CLIENT_ID,
@@ -201,10 +212,9 @@ export type Auth = ReturnType<typeof getAuth>;
 export type Session = Auth["$Infer"]["Session"];
 
 // Building an instance costs milliseconds of CPU, and SSR evaluates a fresh
-// oRPC context for every procedure call, so instances are keyed by the
+// oRPC context for every Worker invocation, instances are keyed by the
 // request's ExecutionContext: each Worker invocation gets its own, and every
-// context and the session query within it share it. An instance never
-// outlives its request, since its hooks hold that request's env and db.
+// context and the session query within it share that instance.
 const authByRequest = new WeakMap<ExecutionContext<unknown>, Auth>();
 
 /** The request's Better Auth instance, built on first use. */
